@@ -10,6 +10,7 @@ description: >
   predictions against the user's choices.
   Supports decision-only reviews; approved edits run asynchronously via clean
   single-task background subagents.
+license: MIT
 ---
 
 # HITL Review (`hitl-review`)

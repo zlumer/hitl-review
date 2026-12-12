@@ -115,6 +115,7 @@ For implementation tasks only. Workers have **zero memory** of your conversation
      - *(Note: if Item `#k` directly imports or edits code created by a still-running item `#m`, treat `#k` as **conflicted** with `#m`: queue `#k` until `#m` commits, then refresh `tasks/NNN.md` with `#m`'s committed result before dispatching.)*
 5. **Worker Do / Don't Rules from `scratchpad.md`:**
    - Copy Section 2 of `<run-dir>/scratchpad.md` verbatim.
+   - Within approved scope, handle mechanical follow-ups without asking again: align tests with the agreed outcome and remove helpers/fixtures this task makes unused. Report them in one line for veto. Return out-of-scope proposals for batching and product, behavior, risk or scope choices for human decision. Respect all review severity gates.
 6. **Checks, Commit & Completion File:**
    - Run fast, scoped sanity checks on touched files (syntax / targeted typecheck or lint on modified files — save full-repo suites for Phase 3 unless `scratchpad.md` says otherwise).
    - Stage **only** the files touched for this item (`git add -- <paths...>`, never blind `git add -A` if untracked scratch files could exist) and commit with:
@@ -123,6 +124,8 @@ For implementation tasks only. Workers have **zero memory** of your conversation
      - `commit: <full-or-short-sha>`
      - `files: <comma-separated touched paths>`
      - `summary: <2–4 concrete lines describing the exact change/pattern applied>`
+     - `size:` Report `+/-` lines by source / tests / generated from `git show --numstat <sha>`, `git diff --numstat <base> <head>` or `git apply --numstat`. Replace estimates with measurements; flag binary or unavailable counts rather than guessing.
+     - `shape:` One line: **clean fix** (direct, local), **moving parts** (name interacting mechanisms or migrations), or **workaround** (name the underlying defect for the coordinator to track separately).
    - On unresolvable failure or blocker, leave the working tree clean (`git checkout -- ...` if needed), do not create a broken commit, and write `<run-dir>/failed/<NNN>.md` explaining why.
 
 ---

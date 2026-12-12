@@ -88,7 +88,9 @@ If `references/REFERENCE.md` is unavailable, block only the missing procedure, n
 
 ### Separate research, decisions and execution
 - **Research** prepares upcoming cards by topic while the human reviews ready ones. A research lane may try alternatives in its own disposable copy with private test state; it publishes evidence, not changes to the working branch. **Implementation** uses separate workers for approved actions only: parallelize disjoint changes under the [concurrency rules](references/REFERENCE.md#concurrency-queueing--reset-rules); serialize shared files, generators and dependencies. **Independent reviewers** inspect a frozen input, not a worker's moving workspace. Use background lanes where authorized; otherwise prepare evidence read-only in the main thread.
-- **Disputed premise? Research it before asking for a choice.** Give a researcher the question and what would settle it. Prefer primary specs/docs to guesses or fixtures. If real data is needed, obtain explicit, scoped permission for bounded, read-only aggregate checks; return counts, shapes and sampling limits, not raw records, credentials or personal data. Don't infer a feature is unused from low successes in a system known to be broken. Without access, label the claim unverified and ask for the missing evidence.
+- **Verify facts and disputed premises before asking.** Give researchers the question and what would settle it. Check local contracts/docs and official provider/library specs; cite source and relevant version. Use public search only when permitted, with generic queries free of private or project terms. If unresolved, mark unverified, say what you checked and ask only for missing evidence or policy.
+- **Run authorized, non-mutating CLI, script or HTTP checks directly on this host.** Ask the user to run only steps requiring unavailable consoles or privileges. Reachability isn't consent.
+- For real or production data, obtain explicit, scoped permission for bounded, read-only aggregate checks; return counts, shapes and sampling limits, not raw records, credentials or personal data. Don't infer a feature is unused from low successes in a system known to be broken.
 - **Recurring symptoms aren't a mechanical batch.** Pause the affected cluster, keep its IDs and commission one root-cause investigation. Show which items each option would eliminate: e.g. one shared repair, reverting a bad fix, or retiring a demonstrably unused feature with the owner's agreement. If the queue overwhelms the user, bring the critical choices forward and propose what to consolidate or defer; don't silently discard the rest.
 
 ### Step A: Sync Queue Before Speaking
@@ -106,6 +108,8 @@ For all modes, count open choices before every offer. If the user sets a cap, re
 
 - Use the status header above and identify `#ID@version`, title and source (`path:line` or artifact location).
 - Show the evidence or relevant snippet/diff inline; distinguish observations from inferences. Explain why the issue matters, the decision's consequences and why it needs the human rather than more research or an existing rule.
+- **Every fix card, prototype and landed report:** show `+/-` lines by source / tests / generated from `git diff --numstat <base> <head>`, `git show --numstat <sha>` or `git apply --numstat`. Flag binary or unavailable counts; never guess. Label pre-patch forecasts as estimates and replace them with measurements once available.
+  - Give a one-line verdict: **clean fix** (direct, local change), **moving parts** (name interacting mechanisms or migrations), or **workaround** (name the underlying defect and track it as a separate item).
 - Give the recommendation and viable labelled alternatives, with trade-offs. In a decision batch, score each option on the user's criteria; in shadow mode also show the expected choice, rule and confidence. Invite answers by ID, custom instructions, or more context. Re-show the full card, diff or rationale on request.
 
 ### Step C: Handle User Reply on Item `k`
@@ -122,7 +126,8 @@ For all modes, count open choices before every offer. If the user sets a cap, re
 - **User decides `skip` / no change:**
   - Mark `#k` as `skipped` in `plan.md`, record the decision + reason in `decisions.md`, check for a high-signal pattern trigger (`3x` if `<15%`, `5x` if `>=15%`), and otherwise return to Step B.
 - **User decides an action (`delete`, `edit`, `fix`, `create`, custom):**
-  1. Write `<run-dir>/tasks/<NNN>.md` following the [Worker Prompt Contract](references/REFERENCE.md#worker-prompt-contract).
+   1. Write `<run-dir>/tasks/<NNN>.md` following the [Worker Prompt Contract](references/REFERENCE.md#worker-prompt-contract).
+      - Have the worker handle mechanical follow-ups settled by this approval within scope. Report them in one line for veto without a separate question. Batch out-of-scope proposals; leave product, behavior, risk and scope trade-offs to the human. No main-thread edits or shortcuts around review severity gates.
   2. Mark `#k` as `queued` (or `running` if dispatched immediately) in `plan.md` and log the decision + reason in `decisions.md`.
   3. **Dispatch or Queue** (see [Concurrency, Queueing & Reset Rules](references/REFERENCE.md#concurrency-queueing--reset-rules)) — **never wait for completion**.
   4. If `decisions.md` just hit a high-signal pattern trigger (`3x` for `<15%` niche or `5x` for `>=15%` dominant mechanical) with verified remaining matches, present the pattern batch proposal; otherwise return to Step B in the same response. Move to Phase 3 when **all in-scope IDs have dispositions**, not when the highest-numbered item is answered.
@@ -140,5 +145,5 @@ After all in-scope decisions (including explicit deferrals):
    - Run the relevant verification suite for all touched packages/files (typecheck, linter, unit/integration tests — delegating any fix to a fresh worker if checks uncover an issue and the user wants it fixed).
 3. **Final Summary & Next Steps:**
    - Reconcile every stable ID against the final snapshot and evidence, not just the last worker statuses. Recheck stale open cards read-only: **resolved** (cite the result), **obsolete**, **duplicate** (link its ID), **operational follow-up**, or **still open** (why, impact, next decision). Only the last group goes back to the human as unresolved choices.
-   - Summarize IDs, decisions, dispositions and evidence in the ledger. For edits include the active branch, base ref, landed SHAs, touched files and checks; for decision-only runs cite the reviewed artifacts and recorded outcomes instead.
+   - Summarize IDs, decisions, dispositions and evidence in the ledger. For edits include the active branch, base ref, landed SHAs, touched files, checks and Step B's measured size and shape verdict per landed fix; for decision-only runs cite the reviewed artifacts and recorded outcomes instead.
    - For a code-change run, suggest concrete next steps: inspecting `git log --oneline <base>..HEAD` / `git diff <base>...HEAD`, pushing & opening a PR, optional interactive squash, and (in Herdr mode) ask whether to close `<worker_pane_id>` or leave it open.

@@ -1,11 +1,8 @@
 # HITL Review
-Make only the decisions that matter. Review the next card without waiting for the previous fix to finish.
-
-`npx skills add zlumer/hitl-review`
-
-[![skills.sh](https://skills.sh/b/zlumer/hitl-review)](https://skills.sh/zlumer/hitl-review)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Agent Skills spec](https://img.shields.io/badge/Agent_Skills-spec-green)](https://agentskills.io/specification)
+
+Make only the decisions that matter. Review the next step without waiting for the previous fix to finish.
 
 ## Quick install
 
@@ -13,36 +10,31 @@ Make only the decisions that matter. Review the next card without waiting for th
 npx skills add zlumer/hitl-review
 ```
 
-See [skills.sh](https://skills.sh/docs) for agent and installation options.
-
-## One review session, agent-managed workers
-
-```mermaid
-flowchart TD
-  R[Read-only research] --> B[Ready buffer: 5–10 cards]
-  B -->|Next card| M[Main thread: read-only on code]
-  M -->|Refresh stale cards| B
-  U[You] <--> M
-  M --> L[Decision log]
-  M -->|Approved edits only| W[Isolated single-task workers]
-  W --> C[One commit per item]
-```
+See [skills.sh](https://skills.sh/zlumer/hitl-review) for agent and installation options.
 
 ## When to use it
 
 | Scenario | Normal agent chat | With `hitl-review` |
 | --- | --- | --- |
-| **31 review findings** | A spelling mistake and an incorrect invoice get the same priority. | Defer the typo and fix the invoice total first. |
-| **40 failing tests** | The agent quietly weakens an assertion so the test passes. | Reject the weaker assertion and have the agent fix the bug. |
+| **30 review findings** | You wait 45 mins for subagents to research each issue before you can make a decision | The fastest subagent unblocks the queue and the rest keep running in the background |
+| **40 failing tests** | The agent quietly weakens an assertion and rewrites working code to get the tests green. | Review each test and have the agent fix the bugs. |
 | **60 PR comments** | You wait about 90 seconds per fix. | Decide on #8 while the fix for #7 runs in the background. |
 | **164-item audit** | Compaction drops your “keep the old API working” rule after #19. | Resume at #20 with the rule saved in `scratchpad.md`. |
-| **96 open sessions** | You get one long recap and no decisions. | In decision-only mode, keep, defer or drop each task without editing code. |
+| **96 open sessions** | Manually go through each open agent window and prompt individually | Keep, defer or drop each task with pattern matching. |
 
-**Not for 1–3 quick edits.** Ask your agent directly.
+Not for 1–3 quick edits (ask your agent directly).
+
+## Starter prompts
+
+- `/hitl-review run the failing tests and group them by root cause. For each group, should we fix the code or the tests?`
+- `@hitl-review check these audit findings against the code in parallel. Only show me bugs that are still there.`
+- `use hitl-review to walk me through this PR, smallest diffs first. Show me up to 5 file cards at a time.`
+- `/hitl-review which open sessions can we close? Check what’s already merged. Decision-only, don’t close anything yet.`
+- `use hitl-review to go through the README section by section. Show me the exact rewrite before you edit.`
 
 ## Example: 24 failing tests
 
-Review all 24 from your phone. Each card shows what’s done, running or queued. Worker logs stay out of chat. Skip, defer or requeue any item anytime.
+Review all 24 from your phone. Worker logs stay out of chat. Skip, defer or requeue any item anytime.
 
 ```text
 You: Use hitl-review on these 24 failing tests.
@@ -92,14 +84,6 @@ Decision ledger saved at <run-dir>/decisions.md.
 - Shadow predictions and Auto-Decide require separate opt-ins.
 
 [SKILL.md](skills/hitl-review/SKILL.md) · [REFERENCE.md](skills/hitl-review/references/REFERENCE.md)
-
-## Starter prompts
-
-- `/hitl-review run the failing tests and group them by root cause. For each group, should we fix the code or the tests?`
-- `@hitl-review check these audit findings against the code in parallel. Only show me bugs that are still there.`
-- `use hitl-review to walk me through this PR, smallest diffs first. Show me up to 5 file cards at a time.`
-- `/hitl-review which open sessions can we close? Check what’s already merged. Decision-only, don’t close anything yet.`
-- `use hitl-review to go through the README section by section. Show me the exact rewrite before you edit.`
 
 ---
 

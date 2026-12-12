@@ -63,7 +63,7 @@ If `references/REFERENCE.md` is unavailable, block only the missing procedure, n
 
 - When past choices could settle upcoming IDs, read [Learning a decision policy](references/REFERENCE.md#learning-a-decision-policy-optional-separate-from-mechanical-batching). Shadow mode and Auto-Decide require separate explicit grants. Prediction is never permission.
 - Before checking triggers or batching, read [High-Signal Pattern Matching](references/REFERENCE.md#high-signal-pattern-matching).
-- When requested or authorized, read [Independent Review](references/REFERENCE.md#independent-review-when-requested-or-authorized) before briefing reviewers.
+- When requested or authorized, read [Independent Review](references/REFERENCE.md#independent-review-when-requested-or-authorized) before briefing reviewers; verify every claim and apply the regression-aware repair gate.
 
 ### When a correction affects other items
 - With each decision or delegated action, cite the premise, rule/version or acceptance check it actually relied on. When one is contradicted, **before the next dispatch** record the correction and trace that reliance through the cards, tasks, results and linked IDs, including skipped or parked items. Use the reason, not just a shared file or category. Preserve the old decision and prediction; link the correction rather than rewriting history.

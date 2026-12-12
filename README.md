@@ -14,6 +14,10 @@ See [skills.sh](https://skills.sh/zlumer/hitl-review) for agent and installation
 
 ## When to use it
 
+Ask an AI agent to "fix 16 failing tests" and it will happily weaken assertions or delete code you still need.
+With /hitl-review, the agent investigates root causes and brings you decision cards, while isolated background workers implement your decisions.
+
+
 | Scenario | Normal agent chat | With `hitl-review` |
 | --- | --- | --- |
 | **30 review findings** | You wait 45 mins for subagents to research each issue before you can make a decision | The fastest subagent unblocks the queue and the rest keep running in the background |
@@ -26,42 +30,80 @@ Not for 1–3 quick edits (ask your agent directly).
 
 ## Starter prompts
 
-- `/hitl-review run the failing tests and group them by root cause. For each group, should we fix the code or the tests?`
-- `@hitl-review check these audit findings against the code in parallel. Only show me bugs that are still there.`
-- `use hitl-review to walk me through this PR, smallest diffs first. Show me up to 5 file cards at a time.`
-- `/hitl-review which open sessions can we close? Check what’s already merged. Decision-only, don’t close anything yet.`
-- `use hitl-review to go through the README section by section. Show me the exact rewrite before you edit.`
+**Fix failing tests**
+```text
+/hitl-review run all tests and for every failure suggest how it should be fixed and let me decide. Not exhaustive examples of the specificity I want:
+1. Faulty test — code is right, test is wrong (show diff + proof of how/when it broke)
+2. Clean atomic fix — a few lines (sign swap, null check, missing param)
+3. Edge-case workaround — e.g. overflow check,
+4. 3rd-party assumption fix — wrong external API assumption; fix across schemas, types, and stubs in one pass
+5. Increase coverage first — too little coverage to fix safely; state what cases/data are needed
+6. Scoped refactor — only allowed refactorings: "extract pure function" and "introduce variable"
+7. Business-logic assumption change — unexpected state transition or limit; note affected code & tests
+8. Root-cause fix — multiple implementation bugs where a small patch makes things worse
+9. Generalize scattered workarounds — e.g. replace 3 casing checks with .toLowerCase()
+```
 
-## Example: 24 failing tests
+**Review web server auth**
+```text
+/hitl-review enumerate every HTTP endpoint in our backend, inspect its middleware, handler, and DB queries for auth/authz issues, and let me decide what to do for each one. Not exhaustive—examples of the specificity I want:
+1. Intentionally public — public by design (healthcheck, login, public catalog); cite why and leave untouched
+2. Missing authentication — route accepts unauthenticated requests; attach the standard auth guard and return 401 on missing/invalid credentials
+3. Missing ownership / tenant scope (IDOR) — authenticated user can read or mutate another user's/org's record by changing `:id`; scope the query by `session.userId` / `orgId`, not an after-the-fact check
+4. Missing role or permission check — standard user can invoke an admin, ops, or privileged action; enforce explicit role/scope check at the boundary and return 403
+5. Account or resource oracle — status code or body leaks whether an email/user/record exists (e.g. 404 vs 401 on auth flows); normalize status and response shape
+6. Webhook / service-to-service auth gap — missing signature check, non-constant-time compare, or no replay/timestamp bound; verify HMAC/token before parsing or mutating state
+7. Over-exposed response — auth is right, but the handler returns raw DB rows or internal fields (`passwordHash`, tokens, internal flags); return an explicit allowlisted shape
+8. Systemic router-level fix — same auth gap repeats across a route group; enforce fail-closed auth at the router/prefix level instead of patching handlers one by one
+9. Prove exploitability first — middleware order or reachability is unclear; write a minimal test showing the unauthorized call succeeds before proposing a fix
+```
 
-Review all 24 from your phone. Worker logs stay out of chat. Skip, defer or requeue any item anytime.
+## Example: fix failing tests
+
+Review from your phone. Worker logs stay out of chat. Skip, defer or requeue any item anytime.
 
 ```text
-You: Use hitl-review on these 24 failing tests.
+User: /hitl-review run all tests and for every failure suggest how it should be
+      fixed and let me decide.
 
-[HITL 1/24 | run: <run-dir> | done: 0 | running: none | queued: 0]
-#1@v1 · Empty search · search.test.ts:18
-The API docs say “no matches: []”. The test expects null but got [].
-a) Change expect(results).toBeNull() to expect(results).toEqual([]).
-   Test only, +1/-1. Recommended: matches the documented behavior.
-b) Defer until we confirm whether older clients still rely on null.
+[HITL 1/10 | run: /tmp/hitl-review/api-red | done: 0 | running: none | queued: 0]
+#1@v1 · Empty search returns [] instead of null · search/query.test.ts:18
+Observed: API docs specify `[]` for no matches; test still asserts `null`.
+a) Update test assertion to `[]` (tests +1/-1 — clean fix). Recommended.
+b) Keep `null` in code for older clients and update the docs (source +3/-1).
 
-You: 1: a. For this run, never update snapshots.
-Agent: Saved “never update snapshots” in scratchpad.md. Dispatched #1 to a background worker.
+User: 1: a. For this run, never update snapshots.
 
-[HITL 2/24 | run: <run-dir> | done: 0 | running: #1 | queued: 0]
-#2@v1 · Tied scores · sort.test.ts:42
-A and B both scored 10. The sort reversed them. The docs say nothing about ties.
-a) Preserve input order on ties (+4/-1). Recommended: keeps tied rows stable.
-b) Let the test accept either order (+2/-1). Leave tie order unspecified.
+Agent: Saved "never update snapshots" to scratchpad.md. Dispatched #1.
 
-You: 2: a
+[HITL 2/10 | run: /tmp/hitl-review/api-red | done: 0 | running: #1 | queued: 0]
+#2@v1 · Unescaped HTML in confirmation email · mail/confirm-order.ts:41
+Observed: `<script>` in customer display name renders raw in 1 failing email test.
+a) Escape `name` in `confirm-order.ts:41` only (source +2/-1 — clean fix).
+b) Shared escape helper across all 6 transactional emails (source +18/-6 — clean fix). Recommended.
 
-...
+User: 2: first add escaping tests for all 38 email templates (don't fix yet),
+      then apply (b) to the 6 transactional emails, then fix the rest the same way.
 
-Result: 24 decided: 14 fixed in 14 isolated commits, 6 skipped, 4 deferred.
-Shared fixes cleared all 24 failures. Full suite green. No snapshots changed.
-Decision ledger saved at <run-dir>/decisions.md.
+Agent: Queued #2a (38 template tests), #2b (6 transactional emails), #2c (remaining templates).
+
+... (context compacts twice; agent resumes from plan.md + scratchpad.md) ...
+
+[HITL 7/10 | run: /tmp/hitl-review/api-red | done: 6 | running: #2c | queued: 1]
+#7@v1 · Webhook rejects `PAUSED` status · webhooks/billing.ts:53
+Observed: Billing webhook now sends `PAUSED`; parser throws `UnknownStatus`.
+a) Ignore `PAUSED` with a 200 no-op in `billing.ts:53` (source +3/-0 — workaround). Recommended.
+b) Add `PAUSED` to the shared billing schema, union types, and all 4 handlers (source +22/-6, tests +18/-4 — clean fix).
+
+User: 7: (b) — don't silently drop it. Add `PAUSED` to the shared schema so the
+      compiler catches every switch statement.
+
+Agent: Dispatched #7 (b) to a fresh worker.
+
+[HITL Run Summary | done: 14 commits | 2 compactions survived | 0 lost rules]
+- 1 broken confirmation email → 38/38 email template tests green with shared escaping (3 commits)
+- 1 webhook no-op workaround upgraded to a compiler-checked schema fix across 4 handlers
+- Full checks: 381/381 unit tests green · no snapshots touched
 ```
 
 ## Under the hood

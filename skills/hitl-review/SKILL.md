@@ -1,16 +1,15 @@
 ---
 name: hitl-review
-description: >
-  Use for a substantial list of items to review, not for a single item or a handful.
-  This interactive human-in-the-loop (HITL) one-by-one review and background
-  execution workflow prepares a compaction-safe review list for the user to approve
-  and keeps a per-run user preference scratchpad and decision/pattern log.
-  Present cards one by one, by category, or as they become ready, with an optional
-  limit on unanswered cards. When a decision rule emerges, offer to test its
-  predictions against the user's choices.
-  Supports decision-only reviews; approved edits run asynchronously via clean
-  single-task background subagents.
+description: >-
+  Use for human-in-the-loop (HITL) review of a substantial list, not a few
+  items. Walk through failing tests, CI failures, production bugs, PR comments,
+  security findings, or backlog items one decision at a time. Present cards,
+  record the user's choices, and resume after context compaction. Keep the
+  review decision-only or run approved edits in the background.
 license: MIT
+metadata:
+  author: zlumer
+  version: "1.0.0"
 ---
 
 # HITL Review (`hitl-review`)

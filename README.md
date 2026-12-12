@@ -42,6 +42,8 @@ flowchart TD
 
 ## Example: 24 failing tests
 
+Review all 24 from your phone. Each card shows what’s done, running or queued. Worker logs stay out of chat. Skip, defer or requeue any item anytime.
+
 ```text
 You: Use hitl-review on these 24 failing tests.
 

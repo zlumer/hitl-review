@@ -7,6 +7,15 @@ Releases follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-12
+
+### Changed
+
+- Scoped Phase 1 candidate gathering to local diffs and user-supplied lists,
+  and added an explicit untrusted-data boundary for external or user-supplied
+  text in [`skills/hitl-review/SKILL.md`](skills/hitl-review/SKILL.md).
+- Revised [`README.md`](README.md) for clarity and consistency.
+
 ## [1.0.0] - 2026-12-12
 
 ### Added

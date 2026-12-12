@@ -1,0 +1,18 @@
+{
+  "name": "zlumer-hitl-review",
+  "metadata": {
+    "description": "Human-in-the-loop review for Claude Code."
+  },
+  "owner": {
+    "name": "Dmitry Radkovskiy"
+  },
+  "plugins": [
+    {
+      "name": "hitl-review",
+      "source": "./",
+      "description": "Review items one at a time, record decisions, and run approved changes in the background.",
+      "skills": ["./skills/hitl-review"],
+      "strict": false
+    }
+  ]
+}

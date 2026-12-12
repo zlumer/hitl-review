@@ -32,7 +32,7 @@ For each item, the main session prepares evidence, presents choices and records 
 ## Run Directory & Compaction Recovery
 
 Choose a clean run directory outside the git working tree:
-- Prefer `/tmp/opencode/hitl-review/<slug>` if `/tmp/opencode` exists, otherwise `/tmp/hitl-review/<slug>` (where `<slug>` is `<repo>-<topic>-<short-ts>`).
+- Use `${TMPDIR:-/tmp}/hitl-review/<slug>` (where `<slug>` is `<repo>-<topic>-<short-ts>`).
 
 ```text
 <run-dir>/
@@ -51,8 +51,8 @@ Choose a clean run directory outside the git working tree:
 
 ### Surviving Compaction
 1. Mirror high-level progress in the harness's native Todo tool when available, including `<run-dir>` in the active todo text.
-2. Put a 1-line status bar at the top of **every** item prompt containing the exact `<run-dir>` path:
-   `[HITL 4/12 | run: /tmp/opencode/hitl-review/<slug> | done: 2 | running: #3 | queued: 0]`
+2. Start **every** item prompt with a 1-line status bar. Substitute the resolved absolute path for `<run-dir>`:
+   `[HITL 4/12 | run: <run-dir> | done: 2 | running: #3 | queued: 0]`
 3. **After compaction or interruption, reconcile before resuming.** Read the plan, scratchpad, decisions and any policy/shadow log. Match ready-card versions, dispatch markers and done/failed reports to the actual outputs. For interrupted work, check the worker ID, live jobs/tests, partial files or edits and (if applicable) worktree HEAD and landed changes. A launch marker isn't proof a worker started; a completion label isn't proof the result exists or the process stopped. Continue the same unfinished task, or requeue only its missing work once the prior worker is no longer active. If ownership is unclear, mark it blocked rather than dispatching twice.
 
 ---
@@ -76,8 +76,8 @@ If `references/REFERENCE.md` is unavailable, block only the missing procedure, n
 
 1. **Gather Candidates (Read-Only):** Inspect the requested scope (diff, PR, audit report, lint/type issues, dead-code candidates, files, TODOs) using read-only tools or read-only explore subagents.
 2. **Propose & Approve List:** Present a concise numbered table/list (`#`, title, `file:lines`, 1-line summary) and ask the user to **approve or adjust** it (add, drop, split, merge, or reorder items).
-3. **Branch Setup (only for repo changes):** Ask whether to create/switch to a review branch (e.g. `hitl/<topic>`) or use the current branch. Check `git status --porcelain` first — warn before switching or starting if uncommitted changes exist so dirty state is never swept into step commits.
-4. For edits, read [Implementation Backends](references/REFERENCE.md#implementation-backends) and select a backend. For decision-only runs, skip branch/worker setup.
+3. **Check capabilities before touching the branch.** For decision-only runs, skip worker and branch setup. For edits, read [Implementation Backends](references/REFERENCE.md#implementation-backends) and choose the first available, authorized option.
+4. **Branch setup (local edits only):** Check `git status --porcelain` and flag uncommitted changes before switching or starting. Ask whether to use the current branch or create/switch to a review branch (e.g. `hitl/<topic>`). Keep unrelated changes out of every commit.
 5. Read the [Scratchpad and Decisions templates](references/REFERENCE.md#scratchpad-and-decisions-templates).
    Initialize the run files above and show the first ready card. Keep original IDs even when the list grows or a later item is ready first.
 
@@ -94,9 +94,9 @@ If `references/REFERENCE.md` is unavailable, block only the missing procedure, n
 
 ### Step A: Sync Queue Before Speaking
 At the start of every turn (including notification turns), process material corrections from the incoming message or sync **before** dispatching the next task:
-1. Check `dispatched/` against `done/` and `failed/` (and `herdr agent get <worker_name>` in Herdr mode). Verify the named output exists at the expected version; for edits distinguish a worker's commit from a change landed on the review branch.
+1. Check `dispatched/` against live worker status, `done/` and `failed/` (and `herdr agent get <worker_name>` in Herdr mode). Verify the named output exists at the expected version; for edits distinguish a worker's commit from a change landed on the review branch.
 2. Update `plan.md` for newly verified or failed items. If any item landed in `failed/NNN.md`, surface a short alert at the top of your reply.
-3. If the worker slot is now free (and any finished ephemeral worktree commits have been cherry-picked) while queued `tasks/MMM.md` files exist without `dispatched/MMM`, **dispatch the oldest eligible task whose dependencies have landed** (clearing/restarting the Herdr session first in Herdr mode).
+3. **Background execution only:** If the worker slot is now free (and any finished ephemeral worktree commits have been cherry-picked) while queued `tasks/MMM.md` files exist without `dispatched/MMM`, **dispatch the oldest eligible task whose dependencies have landed** (clearing/restarting the Herdr session first in Herdr mode).
 4. **Pipeline preparation, not just execution.** Keep a small bounded buffer (default 5–10) of **ready cards**: items whose read-only research (evidence, snippets, options, recommendation) is finished and written to `<run-dir>/research/`. Top it up with read-only research lanes in the background while the user reviews. Stop preparing when the buffer is full, or when a pending upstream decision could invalidate a card (same file/flow/design question); re-check buffered cards against each new decision and mark stale ones `needs refresh`. Track `ready` / `needs refresh` in `plan.md`. **Ready is not approved**: preparing a card never authorizes implementation.
 5. **Freeze on publication.** Store only versioned evidence, input snapshot, scope and option map under `research/NNN/`, never rendered cards. Then set `READY` to the version (`v1`, `v2`, …): prepared, not shown or approved.
    - Never edit a published version or repurpose a sub-ID or option letter. Publish corrections as new versions with a short change note. Preserve surviving sub-IDs and letters; assign fresh ones to new questions and choices.

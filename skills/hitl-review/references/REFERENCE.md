@@ -97,7 +97,7 @@ Record the triggering decision (`3rd` or `5th`) immediately; dispatch only if it
 - **If `skip` / leave untouched:** Mark the approved items `skipped (pattern)` in `plan.md` + `decisions.md`, and **return to the next ready card**.
 - **If mutating code:** Keep **one task file + one clean worker + one commit per item**:
   1. Write an individual `tasks/MMM.md` for each approved item containing **that item's own code context**, the **pattern rule**, and **resolved precedent diffs/summaries** from `done/` (`git show` hunks).
-  2. Queue all approved `tasks/MMM.md` files (dispatching immediately if idle, or draining one-clean-worker-per-task / ephemeral worktrees when 100% disjoint).
+  2. Queue all approved `tasks/MMM.md` files. Dispatch immediately if idle; use ephemeral worktrees only for 100% disjoint tasks under the concurrency rules.
   3. Present the next non-matching **ready** card without waiting for implementation.
 
 ---
@@ -149,7 +149,7 @@ For implementation tasks only. Workers have **zero memory** of your conversation
      - `summary: <2–4 concrete lines describing the exact change/pattern applied>`
      - `size:` Report `+/-` lines by source / tests / generated from `git show --numstat <sha>`, `git diff --numstat <base> <head>` or `git apply --numstat`. Replace estimates with measurements; flag binary or unavailable counts rather than guessing.
      - `shape:` One line: **clean fix** (direct, local), **moving parts** (name interacting mechanisms or migrations), or **workaround** (name the underlying defect for the coordinator to track separately).
-   - On unresolvable failure or blocker, leave the working tree clean (`git checkout -- ...` if needed), do not create a broken commit, and write `<run-dir>/failed/<NNN>.md` explaining why.
+   - On failure or blocker, undo only changes you can verify are yours. Preserve unrelated or uncertain changes. Don't commit a broken result. Write the error, blocker and any remaining changes to `<run-dir>/failed/<NNN>.md`.
 
 ---
 
@@ -157,6 +157,7 @@ For implementation tasks only. Workers have **zero memory** of your conversation
 
 ### 1. Default: One Active Implementation Worker; FIFO Among Eligible Tasks
 - Check whether any worker is currently running (`dispatched/MMM` without `done/MMM.md` or `failed/MMM.md`; in Herdr mode also check `herdr agent get <worker_name>`).
+- **Native background workers:** Follow the OpenCode and Claude Code instructions in [Implementation Backends](#implementation-backends). In other harnesses, use an authorized, trackable, non-blocking subagent with fresh context for each task. Never resume a prior session.
 - **If idle:** create `dispatched/<NNN>` and launch `<run-dir>/tasks/<NNN>.md` right away.
 - **If busy:** leave `tasks/<NNN>.md` queued (no `dispatched/<NNN>`). Never send a new prompt into a `working` Herdr pane.
 
@@ -181,16 +182,16 @@ When a background subagent finishes and triggers a notification turn while the u
 
 ### 4. 100%-Unconflicted Parallel Tasks via Ephemeral Worktrees (`opencode` & `claude`)
 Only run a second **implementation worker** concurrently when **all** of the following hold with **100% certainty**:
-- Native background subagents (`opencode` or `claude`) are in use.
+- Native background subagents (`opencode`, `claude` or another authorized harness with fresh, independently trackable workers) are in use. Pane workers run serially.
 - Every file the new task will read/modify/create is explicitly known upfront and has **zero overlap** with all currently `running` and earlier `queued` implementation tasks.
 - Neither task touches shared barrel files (`index.*`), lockfiles, shared config/schema files, or repo-wide codegen, and the new task does not depend on an uncommitted change from an active/queued item.
 
 **Ephemeral worktree flow:**
 1. Create an isolated worktree for item `NNN`:
-   `git worktree add -B "hitl-tmp-<slug>-<NNN>" "<run-dir>/wt-<NNN>" "<review-branch>"`
+   `git worktree add -b "hitl-tmp-<slug>-<NNN>" "<run-dir>/wt-<NNN>" "<review-branch>"`
    *(If local typecheck needs `node_modules`, symlink `$REPO_ROOT/node_modules` into `<run-dir>/wt-<NNN>/node_modules` and `unlink` it before commit/removal.)*
 2. Spawn a fresh background subagent rooted in `<run-dir>/wt-<NNN>` to apply the single task, commit on `hitl-tmp-<slug>-<NNN>`, and record `worktree_branch: hitl-tmp-<slug>-<NNN>` + `commit: <sha>` in `done/<NNN>.md`.
-3. Once no primary worker is running in `$REPO_ROOT`, cherry-pick completed `hitl-tmp-*` commits onto `<review-branch>` in item order (`git cherry-pick <sha>`), update `plan.md` with the final `<review-branch>` SHA, remove the worktree (`git worktree remove --force "<run-dir>/wt-<NNN>"`), and delete `hitl-tmp-<slug>-<NNN>`.
+3. Once no primary worker is running in `$REPO_ROOT`, cherry-pick completed `hitl-tmp-*` commits onto `<review-branch>` in item order (`git cherry-pick <sha>`), update `plan.md` with the final `<review-branch>` SHA, verify the worktree is clean, remove the worktree (`git worktree remove "<run-dir>/wt-<NNN>"`), and delete `hitl-tmp-<slug>-<NNN>` (`git branch -d "hitl-tmp-<slug>-<NNN>"`).
 - **When in even 1% doubt, do not parallelize — queue it.**
 
 ---

@@ -1,5 +1,5 @@
 # HITL Review
-Review one decision at a time. Run approved edits in the background.
+Make only the decisions that matter. Review the next card without waiting for the previous fix to finish.
 
 `npx skills add zlumer/hitl-review`
 
@@ -15,7 +15,7 @@ npx skills add zlumer/hitl-review
 
 See [skills.sh](https://skills.sh/docs) for agent and installation options.
 
-## How the loop works
+## One review session, agent-managed workers
 
 ```mermaid
 flowchart TD
@@ -85,7 +85,7 @@ Decision ledger saved at <run-dir>/decisions.md.
 
 - After compaction, the coordinator checks live workers and actual outputs before retrying.
 - The main session never edits or commits repository files.
-- Each approved edit gets a fresh worker, one `tasks/NNN.md` prompt, no chat history and one commit.
+- Each approved edit gets a fresh worker and one commit. No tokens spent replaying the chat.
 - Exact-match batches require approval. The agent proposes one after 3 identical decisions (5 if the pattern covers ≥15% of the list), all for the same reason, with zero exceptions.
 - Shadow predictions and Auto-Decide require separate opt-ins.
 

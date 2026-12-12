@@ -36,10 +36,10 @@ Choose a clean run directory outside the git working tree:
 
 ```text
 <run-dir>/
-├── plan.md          # Scope, input version/base, stable item IDs, dependencies, displayed versions awaiting an answer, lane/worker IDs and status
+├── plan.md          # Scope, input version/base, stable item IDs, dependencies, lane/worker IDs, status and one-line #ID@vN shown/decided pointers
 ├── scratchpad.md    # Live user preferences for this run (Review UI prefs + Worker Do/Don't rules)
 ├── decisions.md     # Decision log with rationale, grouped (reason + action) pattern counts, and suppressed patterns
-├── research/NNN/    # Versioned full cards, evidence, READY marker naming the published version
+├── research/NNN/    # Versioned evidence, input snapshots, scope & option map; READY names the published version
 ├── reviews/         # If requested: independent briefs, snapshot IDs, reports and dispositions
 ├── decision-policy.md  # Optional: run-local rules, grants and stop conditions
 ├── shadow-log.md       # Optional: predictions recorded before decisions, then scored
@@ -98,19 +98,22 @@ At the start of every turn (including notification turns), process material corr
 2. Update `plan.md` for newly verified or failed items. If any item landed in `failed/NNN.md`, surface a short alert at the top of your reply.
 3. If the worker slot is now free (and any finished ephemeral worktree commits have been cherry-picked) while queued `tasks/MMM.md` files exist without `dispatched/MMM`, **dispatch the oldest eligible task whose dependencies have landed** (clearing/restarting the Herdr session first in Herdr mode).
 4. **Pipeline preparation, not just execution.** Keep a small bounded buffer (default 5–10) of **ready cards**: items whose read-only research (evidence, snippets, options, recommendation) is finished and written to `<run-dir>/research/`. Top it up with read-only research lanes in the background while the user reviews. Stop preparing when the buffer is full, or when a pending upstream decision could invalidate a card (same file/flow/design question); re-check buffered cards against each new decision and mark stale ones `needs refresh`. Track `ready` / `needs refresh` in `plan.md`. **Ready is not approved**: preparing a card never authorizes implementation.
-5. **Freeze on publication.** Write the full card and evidence under `research/NNN/`, then set `READY` to its version (e.g. `v1`) and record its input snapshot. Never edit a published version or reuse a letter for a different option. For a correction publish `v2` with a short change note, preserve surviving letters and use new letters for new choices. Record decisions against `#ID@version` and the chosen action. If new evidence changes the cost, risk or meaning of an answer, hold dependent work and explicitly reopen it; never transfer an old “A” to a new choice.
+5. **Freeze on publication.** Store only versioned evidence, input snapshot, scope and option map under `research/NNN/`, never rendered cards. Then set `READY` to the version (`v1`, `v2`, …): prepared, not shown or approved.
+   - Never edit a published version or repurpose a sub-ID or option letter. Publish corrections as new versions with a short change note. Preserve surviving sub-IDs and letters; assign fresh ones to new questions and choices.
+   - Never carry answers across versions. If new evidence changes an answer's cost, risk or meaning, hold dependent work and explicitly reopen the decision. If you can't establish the exact offer shown after compaction, publish and show a new version before acting.
 
 ### Step B: Present the next ready card or category
 Use the user's delivery preference from `scratchpad.md` §1; no setup question is required. In **one-at-a-time** mode (default), offer the next eligible card when no shown choice is awaiting an answer. In **category digest** mode, deliver full cards together for the requested category on the user's turn or at an agreed checkpoint. In **immediate feed** mode, offer new eligible cards as soon as they're ready. Keep stable IDs and prefer the lowest eligible ID within the chosen mode; never wait for `k+1` merely to preserve order. **Batch decisions, not context:** show a full standalone card for every individual choice. An index is for navigation, not approval.
 
 For all modes, count open choices before every offer. If the user sets a cap, read [Optional in-progress display limit](references/REFERENCE.md#optional-in-progress-display-limit) before offering cards.
 
-- Use the status header above and identify `#ID@version`, title and source (`path:line` or artifact location).
+- Begin every card message with the live HITL status bar. Render **every card in full inline in chat**, including digests, notifications, revisions and veto reviews. Start each card with `# Card #ID@vN — Title` and cite the source (`path:line` or artifact location). Paths may support evidence; never substitute a link, summary or attachment for the card. Record `#ID@vN shown` in `plan.md` only on delivery.
+- Give each distinct question within one decision a stable sub-ID (`#ID.1`, `#ID.2`, …) and its own lettered options (e.g. `#14@v2` → `14.1 a, 14.2 b`). Every independent choice, including an actionable *“your call”* aside in a status update, gets its own `#ID@vN` card and display slot subject to the cap.
 - Label plans, checklists and closing notes you wrote as “my draft/proposal,” never as commitments. If a user answer contradicts your draft, silently update it instead of raising a conflict card.
 - Show the evidence or relevant snippet/diff inline; distinguish observations from inferences. Explain why the issue matters, the decision's consequences and why it needs the human rather than more research or an existing rule.
 - **Every fix card, prototype and landed report:** show `+/-` lines by source / tests / generated from `git diff --numstat <base> <head>`, `git show --numstat <sha>` or `git apply --numstat`. Flag binary or unavailable counts; never guess. Label pre-patch forecasts as estimates and replace them with measurements once available.
   - Give a one-line verdict: **clean fix** (direct, local change), **moving parts** (name interacting mechanisms or migrations), or **workaround** (name the underlying defect and track it as a separate item).
-- Give the recommendation and viable labelled alternatives, with trade-offs. In a decision batch, score each option on the user's criteria; in shadow mode also show the expected choice, rule and confidence. Invite answers by ID, custom instructions, or more context. Re-show the full card, diff or rationale on request.
+- Recommend `a)` and give viable lettered alternatives with trade-offs and consequences. In a decision batch, score each option on the user's criteria; in shadow mode also show the expected choice, rule and confidence. Invite answers by ID, custom instructions, or more context. Re-show the full card, diff or rationale on request.
 
 ### Step C: Handle User Reply on Item `k`
 - **User asks for more or less context** (*"show whole function"*, *"lines 1–90"*, *"callers"*, *"tests"*, *"git blame"*, *"shorter"*):
@@ -119,8 +122,9 @@ For all modes, count open choices before every offer. If the user sets a cap, re
   - Keep Item `k` open; a request for context is not a decision. Process any unambiguous answers on other shown cards in the same reply.
 - **User states a run preference** (*"don't touch snapshots"*, *"always remove unused imports too"*):
   - Update `scratchpad.md` immediately (and apply if they also gave a decision).
-- **User sends decisions batched or conditional** (*"item 4: a, item 6: skip"*, *"#85: prove B; use it if it works, otherwise A"*):
-  - Accept individual or mixed replies for presented cards; resolve IDs, versions and labels, and clarify mismatches rather than guessing. Process unambiguous answers without waiting for the rest; dispatch in dependency order.
+- **User sends individual, mixed, partial or conditional decisions** (*"item 4: a, item 6: skip"*, *"#85: prove B; use it if it works, otherwise A"*):
+  - Use strict IDs in output and the ledger. Accept shorthand only when it uniquely identifies one shown version, question and choice. Clarify stale or ambiguous references without delaying clear answers.
+  - Log each answer separately in `decisions.md` with `#ID@vN`, sub-ID where applicable and chosen action. Leave unanswered parts open in `plan.md`; a context request settles nothing. Dispatch only authorized work in dependency order.
   - A conditional outcome is one authorization: write a single task whose prompt states the proof step, the pass criterion, and both outcomes (apply B if the proof passes, otherwise apply A), so no second round trip is needed. Log the condition and the outcome taken in `decisions.md`.
 - **Decision-only review:** Record the selected outcome, version and rationale; no implementation task, branch or commit. Continue with the next ready card.
 - **User decides `skip` / no change:**

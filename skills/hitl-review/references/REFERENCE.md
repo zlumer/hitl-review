@@ -177,7 +177,7 @@ When a background subagent finishes and triggers a notification turn while the u
 - For a fix worker, verify its completion artifact and actual change (then cherry-pick if it was an ephemeral worktree run and the primary checkout is idle). A progress ping or an exit without the artifact is not completion.
 - If another `tasks/PPP.md` is eligible and the implementation slot is free, immediately spawn a fresh background subagent for `PPP` and create `dispatched/PPP`.
 - Record routine completions silently. Surface new blockers or material corrections once; don't repeat unchanged questions or re-dump pending cards.
-- **Research notifications use Step B too.** Record the ready versions first. Deliver full cards only when the chosen mode calls for it and display slots are free; otherwise leave them ready but unshown. Don't turn a lane finishing into an unsolicited digest.
+- **Research notifications use Step B too.** Record ready versions first. When the delivery mode and display limit allow, render each eligible card in full inline in chat; otherwise leave it ready but unshown. Don't turn a lane finishing into an unsolicited digest.
 
 ### 4. 100%-Unconflicted Parallel Tasks via Ephemeral Worktrees (`opencode` & `claude`)
 Only run a second **implementation worker** concurrently when **all** of the following hold with **100% certainty**:

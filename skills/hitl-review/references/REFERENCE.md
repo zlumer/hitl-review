@@ -44,9 +44,32 @@ Maintain `<run-dir>/decisions.md` (written **only** by the main thread) to log e
 ### Learning a decision policy (optional; separate from mechanical batching)
 - **Offer the trial when it would save decisions; don't wait for the user to invent it.** When a distinction in past choices and reasons would settle upcoming IDs, compare matching precedents with the closest near-miss or contrary choice. Note an inferred rule as a hypothesis in `decisions.md`, not as a worker instruction. Ask about an unexplained difference only if its answer would change upcoming decisions. If there are no relevant items left, don't interrupt.
 - When the rule has precedents and upcoming cases to try it on, offer one bounded experiment at a natural break: “On #a and #b you chose X because Y; #c differs on Z. May I predict the next few choices of this kind for you to confirm?” If declined, continue normal review; don't repeat the offer for that rule unless the user reopens it. A trial is run-local and opt-in; exporting a preference beyond the run needs separate permission.
-- In **shadow mode**, before the user answers, log `item@version | rule/version | predicted choice and conditions (or abstain) | confidence` in `shadow-log.md`. Show the prediction alongside the recommendation (they can differ) and score the alternatives. Append the actual choice, conditions, reason and match/miss; report abstentions separately. Score the rule version that actually predicted the answer, not a later revision. A prediction never authorizes an action or a skip.
-- Agree on a sample size and accuracy target per proposed rule (e.g. ≥95% on ~20 decided cases); report the **actual** tally. Even a perfect tally does not switch modes. Get an explicit grant for what may be researched, skipped or executed autonomously; log its scope and stop conditions in `decision-policy.md`.
-- A useful execution rule is: repair a regression introduced by this run, or finish an already agreed outcome, when there is **one verified approach**, relevant checks show no new failures, and alternatives differ only in implementation. Judge consequences, not line count. Apply only inside the grant, report the rule and result for veto, and keep choices with different user-visible, financial or policy outcomes (or conflicting prior decisions) with the human.
+
+#### Shadow mode (explicit opt-in)
+
+- Agree on a sample size and accuracy target per rule (e.g. ≥95% on ~20 decided cases). Before the user answers, log `item@version | prediction (or abstain) | conditions | rule/version | confidence | recommendation` in `shadow-log.md`. Show each option's score alongside the prediction and the coordinator's recommendation.
+- Append the actual choice, conditions, reason and match/miss. Report unweighted accuracy (matches / answered predictions) against the frozen rule version that made each prediction. Count abstentions separately. Never auto-promote a trial, even at 100%.
+- Weight evidence only when revising hypotheses. Agreement with the recommendation is low-signal baseline confirmation. Prioritize overrides, rejections and added conditions in an **Overrides** table in `shadow-log.md`. A correct prediction can still be an override: you recommended A, predicted B and the user chose B.
+
+| ID | recommendation | actual/condition | reason | rule affected |
+| --- | --- | --- | --- | --- |
+
+#### Auto-Decide (separate explicit opt-in)
+
+- Record the user's run-local grant in `decision-policy.md`: permitted actions (research, skips, execution), bounds, exclusions, stop conditions and veto process. Precedent predicts; only the explicit grant authorizes delegated execution.
+- Before acting, cite the matching human precedent by ID and reason, check near-misses and verify the grant covers the choice. Always ask the user first for conflicting precedents, close calls, external or irreversible actions, or new user-visible, financial or policy outcomes.
+- Prefer reversible choices with bounded downside. For example, a grant could cover repairing a regression introduced by this run or finishing an agreed outcome when there is **one verified approach**, checks show no new failures and alternatives differ only in implementation.
+- Log each delegated decision, rationale, checks and isolated commit SHA. Suspend affected grants on a material miss.
+
+#### Veto cards
+
+At run end, present every delegated decision inline in its own card, never a one-line summary. Separate zero-behavior refactors (explain how you verified equivalence) from behavior, contract or risk calls. For each real call, show:
+
+- **Impact:** who encounters it and when; Before → After with `path:line` and commit SHA.
+- **Basis:** the grant, human precedent ID and reason, remaining edge case, checks run and results.
+- **Options:** explain what keep, change and revert would each do. Use Step B's measured `+/-` lines by source / tests / generated and one-line shape verdict (**clean fix**, **moving parts** or **workaround**). Label unpatched forecasts as estimates; replace them with measurements when available.
+
+Silence is not approval. On veto, hold dependent work, assess intervening edits and assign an authorized worker a targeted correction or revert.
 
 ## High-Signal Pattern Matching
 

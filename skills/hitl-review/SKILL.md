@@ -62,7 +62,7 @@ Choose a clean run directory outside the git working tree:
 
 If `references/REFERENCE.md` is unavailable, block only the missing procedure, not the whole review.
 
-- When past choices could settle upcoming IDs, read [Learning a decision policy](references/REFERENCE.md#learning-a-decision-policy-optional-separate-from-mechanical-batching); a prediction never authorizes an action or a skip.
+- When past choices could settle upcoming IDs, read [Learning a decision policy](references/REFERENCE.md#learning-a-decision-policy-optional-separate-from-mechanical-batching). Shadow mode and Auto-Decide require separate explicit grants. Prediction is never permission.
 - Before checking triggers or batching, read [High-Signal Pattern Matching](references/REFERENCE.md#high-signal-pattern-matching).
 - When requested or authorized, read [Independent Review](references/REFERENCE.md#independent-review-when-requested-or-authorized) before briefing reviewers.
 
@@ -107,6 +107,7 @@ Use the user's delivery preference from `scratchpad.md` §1; no setup question i
 For all modes, count open choices before every offer. If the user sets a cap, read [Optional in-progress display limit](references/REFERENCE.md#optional-in-progress-display-limit) before offering cards.
 
 - Use the status header above and identify `#ID@version`, title and source (`path:line` or artifact location).
+- Label plans, checklists and closing notes you wrote as “my draft/proposal,” never as commitments. If a user answer contradicts your draft, silently update it instead of raising a conflict card.
 - Show the evidence or relevant snippet/diff inline; distinguish observations from inferences. Explain why the issue matters, the decision's consequences and why it needs the human rather than more research or an existing rule.
 - **Every fix card, prototype and landed report:** show `+/-` lines by source / tests / generated from `git diff --numstat <base> <head>`, `git show --numstat <sha>` or `git apply --numstat`. Flag binary or unavailable counts; never guess. Label pre-patch forecasts as estimates and replace them with measurements once available.
   - Give a one-line verdict: **clean fix** (direct, local change), **moving parts** (name interacting mechanisms or migrations), or **workaround** (name the underlying defect and track it as a separate item).
@@ -143,7 +144,8 @@ After all in-scope decisions (including explicit deferrals):
    - If any `failed/NNN.md` exists, show the failure clearly and ask whether to dispatch a fresh worker to resolve/retry it.
 2. **Run Full Automated Checks (for changes):**
    - Run the relevant verification suite for all touched packages/files (typecheck, linter, unit/integration tests — delegating any fix to a fresh worker if checks uncover an issue and the user wants it fixed).
-3. **Final Summary & Next Steps:**
+3. **Run Summary & Next Steps:**
+   - While changes land, use “full checks at `<sha>`,” “review round N” or “run summary.” Only the user declares a run final.
    - Reconcile every stable ID against the final snapshot and evidence, not just the last worker statuses. Recheck stale open cards read-only: **resolved** (cite the result), **obsolete**, **duplicate** (link its ID), **operational follow-up**, or **still open** (why, impact, next decision). Only the last group goes back to the human as unresolved choices.
    - Summarize IDs, decisions, dispositions and evidence in the ledger. For edits include the active branch, base ref, landed SHAs, touched files, checks and Step B's measured size and shape verdict per landed fix; for decision-only runs cite the reviewed artifacts and recorded outcomes instead.
    - For a code-change run, suggest concrete next steps: inspecting `git log --oneline <base>..HEAD` / `git diff <base>...HEAD`, pushing & opening a PR, optional interactive squash, and (in Herdr mode) ask whether to close `<worker_pane_id>` or leave it open.
